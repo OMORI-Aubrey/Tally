@@ -48,11 +48,11 @@
 
 | 종류 | 위치 | 개수 | 내용 |
 |---|---|---|---|
-| JVM 단위 테스트 | `app/src/test` | 278 | 아래 표 |
+| JVM 단위 테스트 | `app/src/test` | 281 | 아래 표 |
 | debug 전용 JVM 테스트 | `app/src/testDebug` | 9 | 프로브의 화면 켜짐 분석(`ScreenOnAnalyzerTest`) |
-| 계측 테스트 | `app/src/androidTest` | 44 | Room DB·DAO, Session·Subject·AppClassification·AppData·WeeklyGoal Repository |
+| 계측 테스트 | `app/src/androidTest` | 45 | Room DB·DAO, Session·Subject·AppClassification·AppData·WeeklyGoal Repository |
 
-`./gradlew testDebugUnitTest`가 `test`와 `testDebug`를 함께 돌린다(287개).
+`./gradlew testDebugUnitTest`가 `test`와 `testDebug`를 함께 돌린다(290개).
 
 **JVM 단위 테스트 내용**
 
@@ -60,18 +60,18 @@
 |---|---|
 | 타임라인 복원 | `TimelineReconstructorTest`(26) — 시나리오마다 불변식 검사, 흡수·병합·`KEYGUARD_HIDDEN`·seed |
 | 지표·통계 포함 | `MetricsCalculatorTest`(11), `SessionValidityTest`(4) |
-| 종료 시 저장값 | `SessionCompletionTest`(7) |
+| 종료 시 저장값 | `SessionCompletionTest`(9) |
 | 자동 분류 | `AutoCategoryTest`(7), `UsageEventMappingTest`(2) |
 | 설정 저장 | `AppSettingsStoreTest`(10) — 메모리 DataStore로 키·기본값·전체 삭제 |
 | 과목 | `MergeSubjectsTest`(4), `SubjectChipsTest`(4), `SubjectNameTest`(3) |
 | 체감 질문 | `PerceivedTriggerTest`(7), `PerceivedMinutesTest`(10) |
-| 리포트 | `SessionReportTest`(13) |
+| 리포트 | `SessionReportTest`(14) |
 | 타이머 | `WeeklySummaryTest`(7), `RecoveryTest`(4) |
 | 기준선 | `BaselineCalculatorTest`(14) — 4주 경계(일광 절약 시간 포함), 통계 제외·타임라인 없는 세션, 12/6세션 활성 조건, `WeekStatsTest`(3) |
 | 판정 | `VerdictResolverTest`(15) — 5구간과 경계값(±3%, ±10%), 기준선 밀도 0, 총량 가드 0.7 경계와 `clamped` |
-| 목표 | `GoalSuggesterTest`(21) — 1~4순위, 경계값(120%, 90%, ±20%), 4순위 동률 순서, 세션 길이 가드, 기준선 이탈 0, 최고 기록을 목표로 쓰지 않음. `WeeklyGoalsTest`(11) — 목표 생성 조건, 달성 판정(이하·이상, 세션 없는 주), 배지 |
-| 요약 문단 | `TemplateReportGeneratorTest`(6) — 문장 순서, 첫 주, 화면 자릿수 비교, 같은 기록, 앱 동률, 이탈 문장을 빼는 경우 |
-| 기록 탭 | `RecordsSectionsTest`(38) — 보고 있는 주, 판정 섹션(미활성·총량 가드·판정 대기·완화 조건·목표와 배지의 왼쪽 값·주가 바뀐 뒤의 목표), 이번 주 숫자와 비교값(보이는 자릿수), 주 이동, 1주차 격차, 공부 중 켠 앱, 요약 사실, 누적 섹션(15세션, 달 경계, 시간대, 자정 넘김, 최장 기록, 격차 추이). `GroupByDayTest`(3), `DecimalTextTest`(2) |
+| 목표 | `GoalSuggesterTest`(22) — 1~4순위, 경계값(120%, 90%, ±20%), 4순위 동률 순서, 세션 길이 가드, 기준선 이탈 0, 최고 기록을 목표로 쓰지 않음. `WeeklyGoalsTest`(11) — 목표 생성 조건, 달성 판정(이하·이상, 세션 없는 주), 배지 |
+| 요약 문단 | `TemplateReportGeneratorTest`(7) — 문장 순서, 첫 주, 화면 자릿수 비교, 같은 기록, 앱 동률, 이탈 문장을 빼는 경우 |
+| 기록 탭 | `RecordsSectionsTest`(36) — 보고 있는 주, 판정 섹션(미활성·총량 가드·판정 대기·완화 조건·목표와 배지의 왼쪽 값·주가 바뀐 뒤의 목표), 이번 주 숫자와 비교값(보이는 자릿수), 주 이동, 1주차 격차, 공부 중 켠 앱, 요약 사실, 누적 섹션(15세션, 달 경계, 최고 시간대, 자정 넘김, 최장 기록). `GroupByDayTest`(3), `DecimalTextTest`(2) |
 | 온보딩·앱 분류 | `OnboardingStepTest`(5), `AppRowsTest`(4), `SketchSliderTest`(3) |
 | 개발자 영역 | `DemoDataTest`(10), `SessionCsvTest`(4) |
 | 공통 | `DurationTest`(4), `ElapsedClockTest`(3), `JosaTest`(5), `WeekRangeTest`(6), `DomainPurityTest`(1) |
@@ -115,7 +115,7 @@
 
 - **세션이 하나도 없을 때만**(진행 중 세션 포함) 넣는다. 실측 기록과 섞이지 않게 하려는 것이다(PLAN.md §4). 지우는 방법은 데이터 전체 삭제뿐이다.
 - 이번 주와 앞 4주, 계획된 세션 21개 중 **지금보다 앞서 끝난 것만** 넣는다(이번 주의 뒤 요일 세션은 빠진다). 같은 시각이면 늘 같은 데이터가 나온다.
-- 앞 4주에 통계 세션 16개(기준선 12세션·누적 15세션 조건을 앞 4주만으로 채운다) + 3주 전에 2분짜리 오조작 세션 하나(통계 제외). 그래서 넣자마자 기록 탭에 판정, 이번 주 목표(지난주 값으로 기록 탭에 들어올 때 만든다), 누적 섹션, 인식 격차 추이가 나온다.
+- 앞 4주에 통계 세션 16개(기준선 12세션·누적 15세션 조건을 앞 4주만으로 채운다) + 3주 전에 2분짜리 오조작 세션 하나(통계 제외). 그래서 넣자마자 기록 탭에 판정, 이번 주 목표(지난주 값으로 기록 탭에 들어올 때 만든다), 누적 섹션이 나온다.
 - 흐름: 평범한 두 주 → 밤 세션이 많고 이탈이 잦은 힘든 주 → 회복 → 이번 주 나아짐. 과목은 수학·영어·물리.
 - 구간은 `본 앱 20초 → (화면 꺼짐 ↔ 앱 사용) 반복 → 본 앱 30초`. 딴짓 앱은 카카오톡·YouTube·Instagram을 돌려 쓰고, 1시간 이상 세션에는 계산기(허용)를 한 번 넣는다. 복원 불변식을 지키고 지표는 실제 세션과 같은 `completeSession`으로 계산한다.
 - 체감은 앞 4주에 주마다 셋째 세션에 세션 길이의 95%로 적었다(힘든 주에 격차가 가장 크다).

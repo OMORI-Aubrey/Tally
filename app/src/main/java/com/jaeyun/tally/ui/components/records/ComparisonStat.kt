@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jaeyun.tally.R
@@ -31,12 +30,10 @@ import com.jaeyun.tally.ui.theme.TallyTheme
 enum class Trend { UP, DOWN, SAME }
 
 /**
- * 이번 주 섹션의 한 줄 (§8.4 (2)): `최장 47분  ↑ 지난주 38분`. 이름과 값, 그 뒤에 지난주 값을 파란 볼펜으로 둔다.
+ * 이번 주 섹션의 한 줄 (§8.4 (2)): `최장 47분  ↑ 지난주 38분`. 이름과 값(L1), 그 뒤에 지난주 값을 파란 볼펜으로 둔다.
  *
  * 화살표는 손글씨 글꼴에 없는 글자라 연필 화살표 그림으로 그린다. 늘었는지 줄었는지만 보여 주고 좋다/나쁘다는 색으로 말하지 않는다.
  * [previous]가 null이면(전주 데이터가 없다) 비교값을 감춘다(와이어프레임 §5). 좁은 화면에서는 비교값이 다음 줄로 내려간다.
- *
- * @param valueStyle 값의 글씨. 최장·이탈은 L1(`headlineLarge`), 집중 밀도는 L2(`titleLarge`)
  */
 @Composable
 fun ComparisonStat(
@@ -45,7 +42,6 @@ fun ComparisonStat(
     modifier: Modifier = Modifier,
     previous: String? = null,
     trend: Trend = Trend.SAME,
-    valueStyle: TextStyle = MaterialTheme.typography.headlineLarge,
 ) {
     FlowRow(
         modifier = modifier,
@@ -54,7 +50,7 @@ fun ComparisonStat(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(label, style = MaterialTheme.typography.bodyMedium, color = PencilSoft)
-            Text(value, style = valueStyle, color = Pencil)
+            Text(value, style = MaterialTheme.typography.headlineLarge, color = Pencil)
         }
         if (previous != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -99,11 +95,11 @@ private fun ComparisonStatPreview() {
                 previous = perSessionCountText(5.1f),
                 trend = Trend.DOWN,
             )
+            // 보이는 자릿수가 같으면 화살표 없이 지난주 값만
             ComparisonStat(
-                label = stringResource(R.string.week_density),
-                value = stringResource(R.string.card_density_value, 78),
-                previous = stringResource(R.string.card_density_value, 78),
-                valueStyle = MaterialTheme.typography.titleLarge,
+                label = stringResource(R.string.week_longest),
+                value = sessionDurationText(47 * 60L),
+                previous = sessionDurationText(47 * 60L),
             )
             // 전주 데이터가 없으면 비교값을 감춘다
             ComparisonStat(label = stringResource(R.string.week_longest), value = sessionDurationText(1 * 3600 + 5 * 60L))

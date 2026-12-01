@@ -44,13 +44,11 @@ private fun session(
     interruptions: Int = 3,
     valid: Boolean = true,
     timeline: Boolean = true,
-    perceivedMin: Int? = null,
 ) = StudySession(
     id = nextId++,
     subjectName = null,
     startAt = startAt,
     endAt = startAt + totalMin * 60_000L,
-    perceivedFocusMin = perceivedMin,
     tTotalSec = totalMin * 60,
     tFocusSec = focusMin * 60,
     tDistSec = (totalMin - focusMin) * 60,
@@ -240,8 +238,6 @@ class RecordsSectionsTest {
 
         assertEquals(Compared(47 * 60, previous = 38 * 60, trend = Trend.UP), numbers.longestSec)
         assertEquals(Compared(4.5f, previous = 3f, trend = Trend.UP), numbers.interruptionsPerSession)
-        // 순공 110분 / 공부 150분 = 73%, 지난주 75%
-        assertEquals(Compared(73, previous = 75, trend = Trend.DOWN), numbers.densityPct)
         assertEquals(110 * 60, numbers.focusSec)
         assertEquals(150 * 60, numbers.sittingSec)
         assertEquals(40 * 60, numbers.distractSec)
@@ -256,7 +252,6 @@ class RecordsSectionsTest {
 
         assertNull(numbers.longestSec.previous)
         assertNull(numbers.interruptionsPerSession.previous)
-        assertNull(numbers.densityPct.previous)
     }
 
     @Test
@@ -376,8 +371,6 @@ class RecordsSectionsTest {
 
         assertEquals(
             WeeklyReportInput(
-                sessionCount = 2,
-                sittingSec = 150 * 60,
                 focusSec = 125 * 60,
                 previousFocusSec = 40 * 60,
                 longestSec = 50 * 60,
@@ -438,15 +431,13 @@ class RecordsSectionsTest {
     }
 
     @Test
-    fun `최고·최저 집중 시간대는 5세션 이상인 시간대에서 고른다`() {
+    fun `최고 집중 시간대는 5세션 이상인 시간대에서 고른다`() {
         val sessions = days("2026-10-01", 5).map { session(at(it, "14:00"), focusMin = 54) } + // 90%
             days("2026-10-06", 5).map { session(at(it, "22:00"), focusMin = 30) } + // 50%
             days("2026-10-11", 4).map { session(at(it, "10:00"), focusMin = 60) } + // 100%지만 4세션
             session(at("2026-10-15", "18:00"))
 
-        val hours = cumulativeSection(sessions)!!.focusHours
-
-        assertEquals(FocusHours(best = HourBand(14, 90, 5), worst = HourBand(22, 50, 5)), hours)
+        assertEquals(HourBand(14, 90, 5), cumulativeSection(sessions)!!.bestHours)
     }
 
     @Test
@@ -456,26 +447,23 @@ class RecordsSectionsTest {
             days("2026-10-06", 10).map { session(at(it, "20:00"), focusMin = 30) }
 
         // 300분 / 360분 = 83%. 세션 밀도 평균이면 80%다
-        assertEquals(HourBand(14, 83, 5), cumulativeSection(sessions)!!.focusHours!!.best)
+        assertEquals(HourBand(14, 83, 5), cumulativeSection(sessions)!!.bestHours)
     }
 
     @Test
     fun `자정을 넘긴 세션은 시작한 시간대에 들어간다`() {
-        val sessions = days("2026-10-01", 5).map { session(at(it, "23:30"), totalMin = 90) } + // 50%
+        val sessions = days("2026-10-01", 5).map { session(at(it, "23:30"), totalMin = 90, focusMin = 81) } + // 90%
             days("2026-10-06", 10).map { session(at(it, "10:00")) } // 75%
 
-        assertEquals(
-            FocusHours(best = HourBand(10, 75, 10), worst = HourBand(22, 50, 5)),
-            cumulativeSection(sessions)!!.focusHours,
-        )
+        assertEquals(HourBand(22, 90, 5), cumulativeSection(sessions)!!.bestHours)
     }
 
     @Test
-    fun `후보 시간대가 하나뿐이거나 최고와 최저가 같으면 시간대를 감춘다`() {
-        assertNull(cumulativeSection(octoberSessions(15))!!.focusHours)
+    fun `후보 시간대가 하나뿐이거나 모두 같은 밀도면 시간대를 감춘다`() {
+        assertNull(cumulativeSection(octoberSessions(15))!!.bestHours)
 
         val sameDensity = days("2026-10-01", 5).map { session(at(it, "14:00")) } + days("2026-10-06", 10).map { session(at(it, "20:00")) }
-        assertNull(cumulativeSection(sameDensity)!!.focusHours)
+        assertNull(cumulativeSection(sameDensity)!!.bestHours)
     }
 
     @Test
@@ -484,7 +472,7 @@ class RecordsSectionsTest {
             days("2026-10-06", 6).map { session(at(it, "16:00"), focusMin = 54) } +
             days("2026-10-12", 5).map { session(at(it, "22:00"), focusMin = 30) }
 
-        assertEquals(HourBand(16, 90, 6), cumulativeSection(sessions)!!.focusHours!!.best)
+        assertEquals(HourBand(16, 90, 6), cumulativeSection(sessions)!!.bestHours)
     }
 
     @Test
@@ -495,26 +483,5 @@ class RecordsSectionsTest {
             session(at("2026-10-25"), lfsSec = 60 * 60, valid = false)
 
         assertEquals(LongestRecord(47 * 60, LocalDate.of(2026, 10, 5)), cumulativeSection(sessions)!!.longest)
-    }
-
-    @Test
-    fun `인식 격차 추이는 답이 있는 주만 최근 4주까지 오래된 순서로 낸다`() {
-        val sessions = octoberSessions(9) +
-            session(at("2026-09-21"), perceivedMin = 60) + // +33%. 4주 밖
-            session(at("2026-09-28"), perceivedMin = 54) + // +20%
-            session(at("2026-10-13"), perceivedMin = 50) + // 같은 주 둘은 합으로: 99분 / 90분 = +10%
-            session(at("2026-10-14"), perceivedMin = 49) +
-            session(at("2026-10-20"), perceivedMin = 45) + // 0%
-            session(at("2026-10-21"), perceivedMin = 90, valid = false) + // 통계 제외
-            session(at("2026-10-27"), perceivedMin = 36) // -20%
-
-        assertEquals(listOf(20, 10, 0, -20), cumulativeSection(sessions)!!.gapTrendPct)
-    }
-
-    @Test
-    fun `격차 답이 한 주뿐이면 추이를 감춘다`() {
-        val sessions = octoberSessions(14) + session(at("2026-10-20"), perceivedMin = 50)
-
-        assertTrue(cumulativeSection(sessions)!!.gapTrendPct.isEmpty())
     }
 }
