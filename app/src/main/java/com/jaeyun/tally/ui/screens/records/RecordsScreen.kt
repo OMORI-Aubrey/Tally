@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,7 +35,6 @@ import com.jaeyun.tally.ui.components.records.ComparisonStat
 import com.jaeyun.tally.ui.components.records.CumulativeStat
 import com.jaeyun.tally.ui.components.records.DailyBarChart
 import com.jaeyun.tally.ui.components.records.FirstWeekGapNote
-import com.jaeyun.tally.ui.components.records.GapTrend
 import com.jaeyun.tally.ui.components.records.GoalCard
 import com.jaeyun.tally.ui.components.records.SessionListItem
 import com.jaeyun.tally.ui.components.records.TopAppsList
@@ -164,8 +164,8 @@ private fun RecordsContent(
 }
 
 /**
- * 누적 섹션: 이번 달·전체 순공 → 최고·최저 집중 시간대 → 최장 기록 → 인식 격차 추이(§8.4 (3) 표 순서).
- * 0이거나 조건이 안 되는 줄은 감춘다(§8.5.1)
+ * 누적 섹션: 이번 달·전체 순공 → 최고 집중 시간대 → 최장 기록(§8.4 (3) 표 순서). 최저 집중 시간대와 인식 격차 추이는
+ * 두지 않는다(#79). 0이거나 조건이 안 되는 줄은 감춘다(§8.5.1)
  */
 @Composable
 private fun CumulativeSectionContent(section: CumulativeSection) {
@@ -184,10 +184,7 @@ private fun CumulativeSectionContent(section: CumulativeSection) {
                 value = stringResource(R.string.focus_max, totalDurationText(section.totalFocusSec.toLong())),
             )
         }
-        section.focusHours?.let { hours ->
-            HourBandStat(stringResource(R.string.cumulative_best_hours), hours.best)
-            HourBandStat(stringResource(R.string.cumulative_worst_hours), hours.worst)
-        }
+        section.bestHours?.let { band -> HourBandStat(stringResource(R.string.cumulative_best_hours), band) }
         section.longest?.let { longest ->
             CumulativeStat(
                 label = stringResource(R.string.cumulative_longest),
@@ -195,7 +192,6 @@ private fun CumulativeSectionContent(section: CumulativeSection) {
                 note = stringResource(R.string.cumulative_date, longest.date.monthValue, longest.date.dayOfMonth),
             )
         }
-        if (section.gapTrendPct.isNotEmpty()) GapTrend(section.gapTrendPct)
     }
 }
 
@@ -240,8 +236,8 @@ private fun VerdictSectionContent(section: VerdictSection) {
 }
 
 /**
- * 이번 주 숫자: L1 최장·이탈 → L2 순공/공부·딴짓·집중 밀도 → 세션 요약 → 일별 막대(와이어프레임 §0 타이포 위계).
- * 0이 되는 줄은 감추거나 문장으로 바꾼다(§8.5.1)
+ * 이번 주 숫자: L1 최장·이탈·순공 → L2 공부·딴짓 → 세션 요약 → 일별 막대(와이어프레임 §0 타이포 위계).
+ * 집중 밀도는 판정 근거에 있어 여기 두지 않는다(#79). 0이 되는 줄은 감추거나 문장으로 바꾼다(§8.5.1)
  */
 @Composable
 private fun WeekNumbersContent(numbers: WeekNumbers) {
@@ -266,13 +262,13 @@ private fun WeekNumbersContent(numbers: WeekNumbers) {
         }
 
         Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.totals_focus), style = MaterialTheme.typography.titleLarge, color = Pencil)
+            // 최장·이탈과 같은 L1. 좁은 화면에서는 값이 다음 줄로 내려간다
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.totals_focus), style = MaterialTheme.typography.bodyMedium, color = PencilSoft)
                 HighlightedText(
                     text = stringResource(R.string.focus_max, totalDurationText(numbers.focusSec.toLong())),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.headlineLarge,
                     highlight = HighlighterSoft,
-                    modifier = Modifier.padding(start = 8.dp),
                 )
             }
             Text(
@@ -295,16 +291,6 @@ private fun WeekNumbersContent(numbers: WeekNumbers) {
             }
         }
 
-        val density = numbers.densityPct
-        if (density.value > 0) {
-            ComparisonStat(
-                label = stringResource(R.string.week_density),
-                value = stringResource(R.string.card_density_value, density.value),
-                previous = density.previous?.let { stringResource(R.string.card_density_value, it) },
-                trend = density.trend,
-                valueStyle = MaterialTheme.typography.titleLarge,
-            )
-        }
         Text(
             text = stringResource(R.string.week_sessions, numbers.sessionCount, sessionDurationText(numbers.averageSessionSec.toLong())),
             style = MaterialTheme.typography.bodyMedium,
