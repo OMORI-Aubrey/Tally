@@ -7,7 +7,6 @@ import com.jaeyun.tally.data.room.countsInStats
 import com.jaeyun.tally.data.room.toSessionStats
 import com.jaeyun.tally.domain.baseline.BaselineCalculator
 import com.jaeyun.tally.domain.goal.GoalSuggester
-import com.jaeyun.tally.domain.metrics.MetricsCalculator
 import com.jaeyun.tally.domain.model.Baseline
 import com.jaeyun.tally.domain.model.Category
 import com.jaeyun.tally.domain.model.DistractApp
@@ -116,7 +115,6 @@ data class Compared<T>(val value: T, val previous: T? = null, val trend: Trend =
 data class WeekNumbers(
     val longestSec: Compared<Int>,
     val interruptionsPerSession: Compared<Float>,
-    val densityPct: Compared<Int>,
     val focusSec: Int,
     val sittingSec: Int,
     val distractSec: Int,
@@ -130,24 +128,19 @@ data class WeekNumbers(
  *
  * @param thisMonthFocusSec 이번 달 순공. 0이면 줄을 감춘다
  * @param lastMonthFocusSec 지난달 순공. 지난달 통계 세션이 없거나 0이면 null이고 괄호를 감춘다
- * @param focusHours 최고·최저 집중 시간대. 5세션 이상인 시간대가 둘 이상이고 둘의 %가 다를 때만 (§5.7)
+ * @param bestHours 최고 집중 시간대. 5세션 이상인 시간대가 둘 이상이고 모두 같은 %가 아닐 때만 (§5.7)
  * @param longest 최장 구간 기록. 모든 세션의 `LFS`가 0이면 null
- * @param gapTrendPct 인식 격차 `G`(§5.2 부호, 반올림)의 주별 추이. 오래된 순서이고 2주 미만이면 비어 있다
  */
 data class CumulativeSection(
     val thisMonthFocusSec: Int,
     val lastMonthFocusSec: Int?,
     val totalFocusSec: Int,
-    val focusHours: FocusHours?,
+    val bestHours: HourBand?,
     val longest: LongestRecord?,
-    val gapTrendPct: List<Int>,
 )
 
 /** 2시간 시간대 하나. [startHour]부터 [HOUR_BAND_HOURS]시간이다(`14~16시`). [sessionCount]는 표본 수(§5.7) */
 data class HourBand(val startHour: Int, val densityPct: Int, val sessionCount: Int)
-
-/** 집중이 가장 잘 / 가장 덜 유지된 시간대 */
-data class FocusHours(val best: HourBand, val worst: HourBand)
 
 /** 지금까지 가장 긴 `LFS`와 그 세션을 시작한 날 */
 data class LongestRecord(val lfsSec: Int, val date: LocalDate)
@@ -294,8 +287,6 @@ internal fun weeklyReportInput(sessions: List<StudySession>, week: WeekRange, di
     val weekSessions = stats.startedIn(week).ifEmpty { return null }
     val previous = stats.startedIn(weekRangeOf(week.startAt - 1, zone))
     return WeeklyReportInput(
-        sessionCount = weekSessions.size,
-        sittingSec = weekSessions.sumOf { it.tTotalSec },
         focusSec = weekSessions.sumOf { it.tFocusSec },
         previousFocusSec = previous.takeIf { it.isNotEmpty() }?.sumOf { it.tFocusSec },
         longestSec = weekSessions.maxOf { it.lfsSec },
@@ -311,13 +302,10 @@ private fun weekNumbers(sessions: List<StudySession>, previous: List<StudySessio
     val stats = WeekStats.of(sessions.map { it.toSessionStats() }) ?: return null
     val previousStats = WeekStats.of(previous.map { it.toSessionStats() })
     val sittingSec = sessions.sumOf { it.tTotalSec.toLong() }.toInt()
-    val previousSittingSec = previous.sumOf { it.tTotalSec.toLong() }.toInt()
 
     val longest = sessions.maxOf { it.lfsSec }
     val previousLongest = previous.maxOfOrNull { it.lfsSec }?.takeIf { it > 0 }
     val previousInterruptions = previousStats?.interruptionsPerSession?.takeIf { it > 0f }
-    val density = densityPct(stats.focusSec, sittingSec)
-    val previousDensity = previousStats?.let { densityPct(it.focusSec, previousSittingSec) }?.takeIf { it > 0 }
 
     val dailyFocusSec = MutableList(7) { 0 }
     sessions.forEach { session ->
@@ -332,7 +320,6 @@ private fun weekNumbers(sessions: List<StudySession>, previous: List<StudySessio
             previousInterruptions,
             previousInterruptions?.let { trend(tenths(stats.interruptionsPerSession), tenths(it)) } ?: Trend.SAME,
         ),
-        densityPct = Compared(density, previousDensity, previousDensity?.let { trend(density, it) } ?: Trend.SAME),
         focusSec = stats.focusSec,
         sittingSec = sittingSec,
         distractSec = sessions.sumOf { it.tDistSec },
@@ -395,9 +382,6 @@ internal const val HOUR_BAND_HOURS = 2
 /** 시간대를 보일 최소 표본 수 (§5.7) */
 internal const val HOUR_BAND_MIN_SESSIONS = 5
 
-/** 인식 격차 추이에 보일 최근 주 수 */
-internal const val GAP_TREND_WEEKS = 4
-
 /**
  * 누적 섹션 (PLAN.md §4). 통계 세션이 [CUMULATIVE_MIN_SESSIONS]개 미만이면 null — 섹션 전체를 안내 없이 감춘다(§8.5.1).
  * 달은 세션 시작 시각의 로컬 날짜로 나눈다.
@@ -418,41 +402,22 @@ internal fun buildCumulativeSection(sessions: List<StudySession>, now: Long, zon
         thisMonthFocusSec = focusByMonth[thisMonth] ?: 0,
         lastMonthFocusSec = focusByMonth[thisMonth.minusMonths(1)]?.takeIf { it > 0 },
         totalFocusSec = stats.sumOf { it.tFocusSec },
-        focusHours = focusHours(stats, zone),
+        bestHours = bestHours(stats, zone),
         longest = longest?.let { LongestRecord(it.lfsSec, Instant.ofEpochMilli(it.startAt).atZone(zone).toLocalDate()) },
-        gapTrendPct = gapTrendPct(stats, zone),
     )
 }
 
 /**
- * 최고·최저 집중 시간대. 세션을 시작 시각이 속한 2시간 구간에 통째로 넣는다(자정을 넘겨도). 밀도는 기간 합으로 낸다.
- * [HOUR_BAND_MIN_SESSIONS]개 이상인 구간만 후보이고, 후보가 둘 이상이며 최고와 최저의 %가 다를 때만 낸다.
- * 밀도가 같으면 세션이 많은 구간, 그것도 같으면 이른 시간대를 고른다.
+ * 최고 집중 시간대. 세션을 시작 시각이 속한 2시간 구간에 통째로 넣는다(자정을 넘겨도). 밀도는 기간 합으로 낸다.
+ * [HOUR_BAND_MIN_SESSIONS]개 이상인 구간만 후보이고, 후보가 둘 이상이며 모두 같은 %가 아닐 때만 낸다 — 견줄 구간이 없으면
+ * "최고"가 뜻이 없다. 밀도가 같으면 세션이 많은 구간, 그것도 같으면 이른 시간대를 고른다.
  */
-private fun focusHours(sessions: List<StudySession>, zone: ZoneId): FocusHours? {
+private fun bestHours(sessions: List<StudySession>, zone: ZoneId): HourBand? {
     val bands = sessions
         .groupBy { Instant.ofEpochMilli(it.startAt).atZone(zone).hour / HOUR_BAND_HOURS * HOUR_BAND_HOURS }
         .filterValues { it.size >= HOUR_BAND_MIN_SESSIONS }
         .map { (startHour, band) -> HourBand(startHour, densityPct(band.sumOf { it.tFocusSec }, band.sumOf { it.tTotalSec }), band.size) }
     if (bands.size < 2) return null
     val best = bands.sortedWith(compareByDescending<HourBand> { it.densityPct }.thenByDescending { it.sessionCount }.thenBy { it.startHour }).first()
-    val worst = bands.sortedWith(compareBy<HourBand> { it.densityPct }.thenByDescending { it.sessionCount }.thenBy { it.startHour }).first()
-    return if (best.densityPct == worst.densityPct) null else FocusHours(best, worst)
-}
-
-/**
- * 인식 격차 주별 추이. 체감을 답한 세션의 `G`를 주마다 낸다(한 주에 둘 이상이면 합으로). 답이 있는 주만,
- * 최근 [GAP_TREND_WEEKS]주까지 오래된 순서다. 값 하나는 추이가 아니라 2주 미만이면 빈 목록이다.
- */
-private fun gapTrendPct(sessions: List<StudySession>, zone: ZoneId): List<Int> {
-    val weekly = sessions
-        .filter { it.perceivedFocusMin != null }
-        .groupBy { weekRangeOf(it.startAt, zone).startAt }
-        .toSortedMap()
-        .values
-        .mapNotNull { week ->
-            MetricsCalculator.perceptionGapPct(week.sumOf { it.perceivedFocusMin ?: 0 }, week.sumOf { it.tFocusSec })?.roundToInt()
-        }
-        .takeLast(GAP_TREND_WEEKS)
-    return if (weekly.size >= 2) weekly else emptyList()
+    return if (best.densityPct == bands.minOf { it.densityPct }) null else best
 }

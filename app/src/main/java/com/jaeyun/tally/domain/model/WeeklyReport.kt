@@ -3,7 +3,6 @@ package com.jaeyun.tally.domain.model
 /**
  * 요약 문단(§7.4)에 쓸 한 주의 사실. 모두 통계에 셀 세션만 센다
  *
- * @param sittingSec 공부(착석, `T_total`) 시간 합
  * @param previousFocusSec 앞 주 순공. 앞 주에 통계 세션이 없으면 null
  * @param longestSec 그 주 세션 `LFS`의 최댓값
  * @param previousBestLfsSec 그 주보다 앞선 통계 세션 `LFS`의 최댓값. 앞선 세션이 없거나 그 기록이 0초뿐이면 null
@@ -11,8 +10,6 @@ package com.jaeyun.tally.domain.model
  * @param distractApps 그 주 딴짓 앱별 이탈 횟수와 시간. 화면만 켠 구간은 앱이 아니라 들어 있지 않다
  */
 data class WeeklyReportInput(
-    val sessionCount: Int,
-    val sittingSec: Int,
     val focusSec: Int,
     val previousFocusSec: Int?,
     val longestSec: Int,
@@ -32,9 +29,6 @@ data class DistractApp(val appLabel: String, val count: Int, val durationSec: In
  * 좋다·나쁘다를 말하지 않고, 이탈은 동반 발생으로만 서술한다(§5.5).
  */
 sealed interface ReportSentence {
-    /** `세션 18회, 공부 27시간 30분 중 순공은 최대 21시간 24분이었어요` */
-    data class Totals(val sessionCount: Int, val sittingSec: Int, val focusSec: Int) : ReportSentence
-
     /** `지난주보다 순공이 3시간 20분 늘었어요`. [diffSec]가 음수면 줄었고 0이면 같았다. 화면에 보이는 자릿수로 뺀 값이다 */
     data class FocusChange(val diffSec: Int) : ReportSentence
 

@@ -27,7 +27,6 @@ import kotlin.math.absoluteValue
  * 요약 문단 (§7.4): 생성기가 고른 문장을 한 줄에 하나씩 쓰고, 값(횟수·시간·앱 이름)은 굵게 쓴다.
  *
  * ```
- * 세션 **18회**, 공부 **27시간 30분** 중 순공은 최대 **21시간 24분**이었어요.
  * 지난주보다 순공이 **3시간 20분** 늘었어요.
  * 최장 구간 기록을 **47분**으로 갱신했어요.
  * 이탈 31회 중 **12회**는 **카카오톡**에서 있었어요.
@@ -51,16 +50,6 @@ fun WeekSummary(sentences: List<ReportSentence>, modifier: Modifier = Modifier) 
 
 @Composable
 private fun summarySentenceHtml(sentence: ReportSentence): String = when (sentence) {
-    is ReportSentence.Totals -> {
-        val focus = sessionDurationText(sentence.focusSec.toLong())
-        stringResource(
-            R.string.summary_totals,
-            sentence.sessionCount,
-            sessionDurationText(sentence.sittingSec.toLong()),
-            focus,
-            Josa.pastCopulaOf(focus),
-        )
-    }
     is ReportSentence.FocusChange -> {
         val diff = sessionDurationText(sentence.diffSec.absoluteValue.toLong())
         when {
@@ -89,20 +78,12 @@ private fun WeekSummaryPreview() {
         ) {
             WeekSummary(
                 listOf(
-                    ReportSentence.Totals(sessionCount = 18, sittingSec = 27 * 3600 + 30 * 60, focusSec = 21 * 3600 + 24 * 60),
                     ReportSentence.FocusChange(diffSec = 3 * 3600 + 20 * 60),
                     ReportSentence.NewRecord(lfsSec = 47 * 60),
                     ReportSentence.MainDistraction(appLabel = "카카오톡", count = 12, totalCount = 31),
                 ),
             )
-            // 첫 주: 앞 주·앞선 기록이 없고 이탈도 없었다
-            WeekSummary(listOf(ReportSentence.Totals(sessionCount = 2, sittingSec = 50 * 60, focusSec = 50 * 60)))
-            WeekSummary(
-                listOf(
-                    ReportSentence.Totals(sessionCount = 5, sittingSec = 4 * 3600, focusSec = 3 * 3600),
-                    ReportSentence.FocusChange(diffSec = -40 * 60),
-                ),
-            )
+            WeekSummary(listOf(ReportSentence.FocusChange(diffSec = -40 * 60)))
         }
     }
 }
