@@ -181,8 +181,8 @@
 [이번 주 섹션 — 고른 주]
   ◀  9월 1일 ~ 9월 7일  ▶
   1주차 격차 (첫 주만)
-  최장 47분  ↑ 지난주 38분 / 세션당 이탈 4.2회 ↓ 지난주 5.1회
-  순공 최대 21h 24m / 공부 27h 30m / 딴짓 6h 6m (22%) / 집중 밀도 78% ↑ 지난주 71%
+  최장 47분  ↑ 지난주 38분 / 세션당 이탈 4.2회 ↓ 지난주 5.1회 / 순공 최대 21h 24m
+  공부 27h 30m / 딴짓 6h 6m (22%)
   세션 18회 · 평균 1시간 11분 / 요일별 막대
   공부 중 켠 앱 / 요약 / 세션 목록
 [누적 섹션 — 통계 세션 15개부터]
@@ -207,12 +207,11 @@
 - **주 선택** [`WeekSelector`](../../app/src/main/java/com/jaeyun/tally/ui/components/records/WeekSelector.kt) — `◀  9월 1일 ~ 9월 7일  ▶`. 첫 기록의 주부터 이번 주까지. 끝에 닿으면 화살표를 흐리게 두고 누를 수 없다. 처음에는 이번 주이고, 이번 주로 돌아오면 날짜가 바뀌어도 이번 주를 따라간다.
 - **그 주에 세션이 없음** — 섹션 자리에 이번 주면 `이번 주 기록이 아직 없어요`, 지난 주면 `이 주에는 기록이 없어요`. 화살표는 그대로 둔다.
 - **1주차 격차** [`FirstWeekGapNote`](../../app/src/main/java/com/jaeyun/tally/ui/components/records/FirstWeekGapNote.kt) — 포스트잇 `시작할 때 적으신 하루 3시간` / `이번 주 실측 하루 평균 최대 1시간 42분`. 첫 주에만([05-metrics](05-metrics.md#기록-탭-이번-주-섹션의-숫자)).
-- **숫자** [`ComparisonStat`](../../app/src/main/java/com/jaeyun/tally/ui/components/records/ComparisonStat.kt) — L1 `최장 47분`·`세션당 이탈 4.2회`(크게), 그 뒤에 파란 볼펜 연필 화살표 + `지난주 38분`. L2 `순공 최대 21h 24m`(형광펜) / `공부 27h 30m` / `딴짓 6h 6m (22%)` / `집중 밀도 78%`. 이탈이 0이면 `이탈이 한 번도 없었어요`. 흐린 연필색 한 줄 `세션 18회 · 평균 1시간 11분`.
+- **숫자** [`ComparisonStat`](../../app/src/main/java/com/jaeyun/tally/ui/components/records/ComparisonStat.kt) — L1 `최장 47분`·`세션당 이탈 4.2회`(크게), 그 뒤에 파란 볼펜 연필 화살표 + `지난주 38분`. 그 아래 순공도 L1 크기로 `순공 최대 21h 24m`(형광펜, 지난주 비교 없음). 좁은 화면에서는 값이 다음 줄로 내려간다. L2 `공부 27h 30m` / `딴짓 6h 6m (22%)`. 이탈이 0이면 `이탈이 한 번도 없었어요`. 흐린 연필색 한 줄 `세션 18회 · 평균 1시간 11분`. 집중 밀도는 판정 근거에만 있다(#79).
 - **요일별 막대** [`DailyBarChart`](../../app/src/main/java/com/jaeyun/tally/ui/components/records/DailyBarChart.kt) — 월~일 순공을 형광펜 막대로. 높이는 그 주 가장 많은 날에 대한 비율. 화면 낭독기는 `월요일 순공 최대 1시간 20분`.
 - **공부 중 켠 앱** [`TopAppsList`](../../app/src/main/java/com/jaeyun/tally/ui/components/records/TopAppsList.kt) — `1  YouTube ······ 12회  1시간 8분`. 딴짓 앱 5개까지, 없으면 머리말째 감춘다.
-- **요약** [`WeekSummary`](../../app/src/main/java/com/jaeyun/tally/ui/components/records/WeekSummary.kt) — 문장마다 한 줄, 값(횟수·시간·앱 이름)은 굵게. 그 주에 통계 세션이 있을 때만. 문장 규칙은 [05-metrics](05-metrics.md#요약-문단).
+- **요약** [`WeekSummary`](../../app/src/main/java/com/jaeyun/tally/ui/components/records/WeekSummary.kt) — 문장마다 한 줄, 값(횟수·시간·앱 이름)은 굵게. 쓸 문장이 있을 때만 머리말과 함께 보인다(첫 주에 이탈도 없으면 없다). 총량은 위 숫자와 같아 쓰지 않는다. 문장 규칙은 [05-metrics](05-metrics.md#요약-문단).
   ```
-  세션 18회, 공부 27시간 30분 중 순공은 최대 21시간 24분이었어요.
   지난주보다 순공이 3시간 20분 늘었어요.
   최장 구간 기록을 47분으로 갱신했어요.
   이탈 31회 중 12회는 카카오톡에서 있었어요.
@@ -231,18 +230,16 @@
 
 ### 누적 섹션
 
-세션 목록 아래, 제목 `누적`. 고른 주와 관계없이 늘 같은 값이고, 고른 주에 세션이 없어도 보인다. **통계 세션이 15개 미만이면 제목까지 안내 없이 감춘다.** 줄은 [`CumulativeStat`](../../app/src/main/java/com/jaeyun/tally/ui/components/records/CumulativeStat.kt)(이름 · 값 · 흐린 괄호)과 [`GapTrend`](../../app/src/main/java/com/jaeyun/tally/ui/components/records/GapTrend.kt).
+세션 목록 아래, 제목 `누적`. 고른 주와 관계없이 늘 같은 값이고, 고른 주에 세션이 없어도 보인다. **통계 세션이 15개 미만이면 제목까지 안내 없이 감춘다.** 줄은 [`CumulativeStat`](../../app/src/main/java/com/jaeyun/tally/ui/components/records/CumulativeStat.kt)(이름 · 값 · 흐린 괄호).
 
 ```
 이번 달 순공   최대 68h 12m   (지난달 54h 30m)
 전체 순공      최대 312h 45m
 최고 집중 시간대   14~16시 91%   (12세션)
-최저 집중 시간대   22~24시 54%   (9세션)
 최장 기록      47분   (9월 4일)
-인식 격차   +38% → +31% → +24% → +19%
 ```
 
-각 줄이 보이는 조건은 [05-metrics](05-metrics.md#누적-지표). 인식 격차의 화살표는 손글씨 글꼴에 없는 글자라 연필 화살표 그림이다.
+각 줄이 보이는 조건은 [05-metrics](05-metrics.md#누적-지표). 최저 집중 시간대와 인식 격차 주별 추이는 두지 않는다(#79).
 
 ## 설정 탭
 

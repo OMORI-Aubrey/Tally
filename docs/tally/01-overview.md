@@ -72,6 +72,6 @@ Tally가 **지금 실제로 어떻게 동작하는지**를 코드 기준으로 �
 | 판정 | 이번 주 집중 밀도를 기준선과 견준 5구간(`BEST`·`BETTER`·`STEADY`·`SLIPPED`·`TOUGH`). 순공이 평소의 70% 미만이면 `STEADY`보다 올리지 않는다(총량 가드) | `Verdict`, `VerdictResolver` |
 | 이번 주 목표 | 지난주 값과 기준선으로 고른 지표 하나와 목표값. 대부분 평소값으로 돌아가는 목표다. 주에 한 번 만들어 저장한다 | `Goal`, `GoalSuggester`, `WeeklyGoal` |
 | 목표 달성 | 다음 주에 그 주 값으로 판정한다. 달성한 지난주 목표만 빨간 펜 도장으로 보인다 | `isAchieved`, `achievedValue` |
-| 누적 | 통계 세션 15개부터 보이는 기록 탭 맨 아래 섹션. 이번 달·전체 순공, 시간대, 최장 기록, 인식 격차 추이 | `CumulativeSection` |
+| 누적 | 통계 세션 15개부터 보이는 기록 탭 맨 아래 섹션. 이번 달·전체 순공, 최고 집중 시간대, 최장 기록 | `CumulativeSection` |
 | 요약 문단 | 그 주의 사실을 평가 없이 서술한 문장들. 문장 하나가 수치 하나에서 나온다 | `ReportGenerator`, `ReportSentence` |
 | 주 | 월요일 00:00(기기 시간대)부터 7일 | `weekRangeOf` |
